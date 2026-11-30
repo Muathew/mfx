@@ -79,6 +79,37 @@ All 256 settings are listed in [docs/switch_map.md](docs/switch_map.md).
 * Low bit depths turn the small noise around zero into audible steps (hiss with nothing playing).
   The noise gate should help here too.
 
+## Resource usage
+
+XCZU3EG-SFVC784-2, routed design, Vivado 2024.1. Timing met at 100 MHz (WNS +3.99 ns, WHS +0.011 ns).
+Estimated on-chip power 2.66 W, almost all of it in the PS.
+
+| Resource | Used | Available | % |
+|---|---|---|---|
+| LUTs | 3,911 | 70,560 | 5.5 % |
+| of which LUTRAM | 128 (+ 89 shift registers) | 28,800 | 0.8 % |
+| Flip-flops | 5,933 | 141,120 | 4.2 % |
+| DSP48E2 | 8 | 360 | 2.2 % |
+| Block RAM | 1 tile (2 x RAMB18, in the I2S IPs) | 216 | 0.5 % |
+| MMCM | 1 (codec master clock) | 3 | 33 % |
+| I/O pins | 36 | 252 | 14 % |
+
+| Block | LUTs | Flip-flops | DSPs |
+|---|---|---|---|
+| **Pedal chain** (`rtl/`) | **1,728** | **1,156** | **8** |
+| ├ Distortion: interpolator, clipper, decimator, DC blocker | ~910 | ~440 | 4 |
+| ├ Bitcrusher: core, DC blocker, low-pass | ~780 | ~670 | 4 |
+| └ Switch control | ~35 | ~50 | 0 |
+| I2S receiver + transmitter (Xilinx IPs) | 1,005 | 3,365 | 0 |
+| AXI interconnect | 637 | 731 | 0 |
+| AXI I2C (codec setup) | 386 | 374 | 0 |
+| GPIOs (LEDs, codec reset, switch status) | 127 | 236 | 0 |
+| Reset blocks | 31 | 71 | 0 |
+
+The per-pedal split is from the previous build's hierarchical report (within a few LUTs of the
+current one). The chain is small because each filter reuses one multiplier over time: a sample
+arrives about every 1,000 clocks and the busiest block needs about 180.
+
 ## How it is built
 
 | Folder | Contents |
