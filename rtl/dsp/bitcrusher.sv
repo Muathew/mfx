@@ -4,7 +4,7 @@
 //
 // TDATA layout used by the Xilinx I2S Receiver/Transmitter:
 //   TDATA[31:28] : metadata   (passed through untouched)
-//   TDATA[27:4]  : 24-bit signed audio sample (a 16-bit IP config fills [27:12], [11:4] = 0)
+//   TDATA[27:4]  : 24-bit signed audio sample
 //   TDATA[3:0]   : AES-style preamble / channel flags (passed through untouched)
 //   TID[2:0]     : audio channel id (0 = left, 1 = right for a stereo pair) - MUST be forwarded
 //
@@ -16,6 +16,7 @@
 //     and repeated for the next N-1 samples of that channel. The stream rate (fs) is unchanged,
 //     the *effective* sample rate becomes fs/N, so the Nyquist frequency becomes fs/(2N).
 //     There is deliberately no anti-alias filter: the aliasing is the sound of the effect.
+//     (aud_fx_bitcrusher adds a DC blocker and a 19 kHz low-pass after this core.)
 //     Each channel has its own counter and hold register, so L and R never mix.
 //
 //       rate_sel :   0     1     2     3     4..7
@@ -30,9 +31,6 @@
 //       depth_sel:   0     1     2     3     4..7
 //       B (bits) :  24    12     8     4     2
 //
-//     (The board's I2S IPs run at C_DWIDTH = 16, so depths >= 16 bits would be inaudible -
-//      hence the table jumps from 24 (off) straight to 12.)
-//
 //   Select values above 4 clamp to the strongest setting, so no switch pattern is undefined.
 //
 //   * enable = 0 bypasses the effect (sample passes untouched) and clears the hold counters.
@@ -40,7 +38,8 @@
 //     very next sample instead of after up to 15 stale samples.
 //
 // Control inputs may come straight from board switches: they are synchronised to clk here.
-// Latency is one clock (single-entry AXIS register slice, full throughput), same as aud_distortion.
+// Latency is one clock (single-entry AXIS register slice, full throughput).
+// Model: matlab/model/pm_bitcrusher.m
 // -----------------------------------------------------------------------------
 module aud_bitcrusher #(
     parameter int NUM_CH = 2                // channels on the stream (TID = 0 .. NUM_CH-1)

@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>MFX pedal block diagram</title>
+  <desc>Guitar to AIC3104 codec ADC with 6 Hz high-pass, I2S receiver, oversampled distortion pedal, bitcrusher pedal, I2S transmitter, codec DAC to output. Slide switches control the pedals through a debounced switch controller; the Zynq PS sets up the codec and I2S IPs and prints the pedal status on the UART.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#334155"/>
+    </marker>
+    <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+    </marker>
+    <style>
+      .t  { font-size: 13px; font-weight: 600; fill: #1f2937; text-anchor: middle; }
+      .s  { font-size: 11px; fill: #4b5563; text-anchor: middle; }
+      .xs { font-size: 10px; fill: #6b7280; text-anchor: middle; }
+      .h  { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; }
+      .lbl { font-size: 11px; fill: #6d28d9; }
+      .blk { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.2; }
+      .io  { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+      .aud { stroke: #334155; stroke-width: 2; fill: none; }
+      .ctl { stroke: #7c3aed; stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; }
+      .byp { stroke: #94a3b8; stroke-width: 1.3; fill: none; stroke-dasharray: 4 4; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="720" fill="#ffffff"/>
+
+  <!-- title + legend -->
+  <text x="25" y="40" font-size="22" font-weight="700" fill="#111827">MFX · AUP-ZU3 multi-effect guitar pedal</text>
+  <text x="25" y="64" font-size="13" fill="#6b7280">Audio is processed in the PL at 48 kHz; the PS sets up the codec and I2S IPs and reports the pedal settings</text>
+  <path class="aud" d="M880 46 H918" marker-end="url(#a)"/>
+  <text x="928" y="50" font-size="11" fill="#374151">audio (AXI4-Stream)</text>
+  <path class="ctl" d="M880 68 H918" marker-end="url(#c)"/>
+  <text x="928" y="72" font-size="11" fill="#374151">control / setup</text>
+  <rect x="1062" y="39" width="16" height="12" rx="2" fill="#fbd9c3"/>
+  <text x="1086" y="50" font-size="11" fill="#374151">384 kHz (8x oversampled)</text>
+  <path class="byp" d="M1062 68 H1080"/>
+  <text x="1086" y="72" font-size="11" fill="#374151">true bypass when off</text>
+
+  <!-- programmable logic region -->
+  <rect x="360" y="95" width="890" height="490" rx="14" fill="#f3f6fb" stroke="#c7d2e3" stroke-width="1.5"/>
+  <text x="378" y="119" class="h" fill="#475569">ZYNQ ULTRASCALE+ PL · 100 MHz</text>
+
+  <!-- board I/O -->
+  <rect class="io" x="25" y="235" width="120" height="60" rx="8"/>
+  <text class="t" x="85" y="261">Guitar</text>
+  <text class="s" x="85" y="279">line input</text>
+  <rect class="io" x="25" y="435" width="120" height="60" rx="8"/>
+  <text class="t" x="85" y="461">Amp / phones</text>
+  <text class="s" x="85" y="479">headphone output</text>
+
+  <!-- codec -->
+  <rect x="170" y="190" width="160" height="340" rx="12" fill="#eef4f2" stroke="#9ab3a8" stroke-width="1.5"/>
+  <text class="t" x="250" y="210">TLV320AIC3104</text>
+  <text class="xs" x="250" y="224">audio codec · I2C setup</text>
+  <rect class="blk" x="185" y="235" width="130" height="60" rx="8"/>
+  <text class="t" x="250" y="260">ADC</text>
+  <text class="s" x="250" y="278">+ high-pass 6 Hz</text>
+  <rect class="blk" x="185" y="435" width="130" height="60" rx="8"/>
+  <text class="t" x="250" y="470">DAC</text>
+  <path class="aud" d="M145 265 H183" marker-end="url(#a)"/>
+  <path class="aud" d="M185 465 H147" marker-end="url(#a)"/>
+
+  <!-- I2S IPs -->
+  <rect class="blk" x="385" y="235" width="95" height="60" rx="8"/>
+  <text class="t" x="432" y="260">I2S RX</text>
+  <text class="s" x="432" y="278">receiver IP</text>
+  <rect class="blk" x="385" y="435" width="95" height="60" rx="8"/>
+  <text class="t" x="432" y="460">I2S TX</text>
+  <text class="s" x="432" y="478">transmitter IP</text>
+  <path class="aud" d="M315 265 H383" marker-end="url(#a)"/>
+  <text class="xs" x="350" y="257">I2S 48 kHz</text>
+  <path class="aud" d="M385 465 H317" marker-end="url(#a)"/>
+  <text class="xs" x="350" y="457">I2S 48 kHz</text>
+
+  <!-- distortion pedal -->
+  <rect x="510" y="160" width="402" height="170" rx="12" fill="#fdf1ea" stroke="#e9a37c" stroke-width="1.5"/>
+  <text x="526" y="182" class="h" fill="#9a3412">DISTORTION · SW0</text>
+  <rect x="610" y="226" width="102" height="78" rx="6" fill="#fbd9c3"/>
+  <text x="661" y="320" font-size="11" fill="#b4532a" text-anchor="middle">384 kHz</text>
+  <path class="byp" d="M518 265 V207 H906 V265" marker-end="url(#g)"/>
+  <rect class="blk" x="524" y="235" width="82" height="60" rx="8"/>
+  <text class="t" x="565" y="260">Interp ×8</text>
+  <text class="s" x="565" y="278">polyphase FIR</text>
+  <rect class="blk" x="620" y="235" width="82" height="60" rx="8"/>
+  <text class="t" x="661" y="260">Clipper</text>
+  <text class="s" x="661" y="278">drive ×1 – ×8</text>
+  <rect class="blk" x="716" y="235" width="82" height="60" rx="8"/>
+  <text class="t" x="757" y="260">Decim ÷8</text>
+  <text class="s" x="757" y="278">128-tap FIR</text>
+  <rect class="blk" x="812" y="235" width="82" height="60" rx="8"/>
+  <text class="t" x="853" y="260">DC block</text>
+  <text class="s" x="853" y="278">6 Hz</text>
+  <path class="aud" d="M480 265 H522" marker-end="url(#a)"/>
+  <path class="aud" d="M606 265 H618" marker-end="url(#a)"/>
+  <path class="aud" d="M702 265 H714" marker-end="url(#a)"/>
+  <path class="aud" d="M798 265 H810" marker-end="url(#a)"/>
+
+  <!-- distortion -> bitcrusher -->
+  <path class="aud" d="M894 265 H960 V465 H937" marker-end="url(#a)"/>
+
+  <!-- bitcrusher pedal (flows right to left) -->
+  <rect x="540" y="400" width="395" height="140" rx="12" fill="#eaf2fc" stroke="#7aa7d9" stroke-width="1.5"/>
+  <text x="920" y="422" class="h" fill="#1e4e8c" text-anchor="end">BITCRUSHER · SW1</text>
+  <path class="byp" d="M930 465 V522 H548 V465" marker-end="url(#g)"/>
+  <rect class="blk" x="815" y="435" width="100" height="60" rx="8"/>
+  <text class="t" x="865" y="460">Bit crush</text>
+  <text class="s" x="865" y="478">depth + sample-hold</text>
+  <rect class="blk" x="685" y="435" width="100" height="60" rx="8"/>
+  <text class="t" x="735" y="460">DC block</text>
+  <text class="s" x="735" y="478">6 Hz</text>
+  <rect class="blk" x="557" y="435" width="100" height="60" rx="8"/>
+  <text class="t" x="607" y="460">Low-pass</text>
+  <text class="s" x="607" y="478">19 kHz, 2nd order</text>
+  <text x="742" y="515" font-size="10" fill="#94a3b8" text-anchor="middle">bypass</text>
+  <path class="aud" d="M815 465 H787" marker-end="url(#a)"/>
+  <path class="aud" d="M685 465 H659" marker-end="url(#a)"/>
+  <path class="aud" d="M557 465 H482" marker-end="url(#a)"/>
+
+  <!-- switch control + status GPIO -->
+  <rect class="blk" x="1000" y="230" width="235" height="70" rx="8"/>
+  <text class="t" x="1117" y="258">Switch control</text>
+  <text class="s" x="1117" y="277">sync · 10 ms debounce · decode</text>
+  <rect class="blk" x="1060" y="360" width="120" height="60" rx="8"/>
+  <text class="t" x="1120" y="386">AXI GPIO</text>
+  <text class="s" x="1120" y="404">status read-back</text>
+
+  <path class="ctl" d="M1060 230 V140 H711 V158" marker-end="url(#c)"/>
+  <text class="lbl" x="885" y="133" text-anchor="middle">SW0 on/off · SW3:2 drive</text>
+  <path class="ctl" d="M1030 300 V562 H737 V542" marker-end="url(#c)"/>
+  <text class="lbl" x="884" y="578" text-anchor="middle">SW1 on/off · SW5:4 depth · SW7:6 rate</text>
+  <path class="ctl" d="M1120 300 V358" marker-end="url(#c)"/>
+  <text class="lbl" x="1128" y="334">setting</text>
+
+  <!-- slide switches -->
+  <rect class="io" x="1090" y="615" width="145" height="80" rx="8"/>
+  <text class="t" x="1162" y="643">8 slide switches</text>
+  <text class="s" x="1162" y="661">SW7 … SW0</text>
+  <text class="xs" x="1162" y="679">see docs/switch_map.md</text>
+  <path class="ctl" d="M1215 615 V302" marker-end="url(#c)"/>
+
+  <!-- processing system -->
+  <rect x="380" y="615" width="480" height="80" rx="12" fill="#eef7ee" stroke="#8fbf8f" stroke-width="1.5"/>
+  <text x="620" y="642" class="h" fill="#166534" text-anchor="middle">ZYNQ PS · CORTEX-A53 · BARE-METAL APP</text>
+  <text class="s" x="620" y="662">sets up the I2S IPs and the codec (incl. its 6 Hz high-pass)</text>
+  <text class="s" x="620" y="680">prints the pedal settings whenever the switches change</text>
+  <path class="ctl" d="M1120 420 V600 H840 V613" marker-end="url(#c)"/>
+  <text class="lbl" x="1000" y="594" text-anchor="middle">AXI-Lite</text>
+  <path class="ctl" d="M380 655 H250 V532" marker-end="url(#c)"/>
+  <text class="lbl" x="258" y="600">I2C</text>
+
+  <!-- PC terminal -->
+  <rect class="io" x="25" y="640" width="120" height="60" rx="8"/>
+  <text class="t" x="85" y="665">PC · PuTTY</text>
+  <text class="s" x="85" y="683">115200 8N1</text>
+  <path class="ctl" d="M380 682 H147" marker-end="url(#c)"/>
+  <text class="lbl" x="300" y="676" text-anchor="middle">UART</text>
+</svg>
