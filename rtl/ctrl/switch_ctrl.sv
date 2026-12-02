@@ -30,40 +30,15 @@ module aud_switch_ctrl #(
     output logic [7:0]  setting_o           // accepted (debounced) switch value, for status read-back
 );
 
-    localparam int CNT_W = (DEBOUNCE_CYCLES > 1) ? $clog2(DEBOUNCE_CYCLES) : 1;
+    // ---------------- synchroniser + debouncer ----------------
+    logic [7:0] setting;                    // accepted value
 
-    // ---------------- synchroniser ----------------
-    (* ASYNC_REG = "TRUE" *) logic [7:0] sw_meta, sw_sync;
-
-    always_ff @(posedge clk or negedge nreset) begin
-        if (!nreset) begin
-            sw_meta <= '0;
-            sw_sync <= '0;
-        end else begin
-            sw_meta <= sw;
-            sw_sync <= sw_meta;
-        end
-    end
-
-    // ---------------- debouncer ----------------
-    logic [7:0]       candidate;            // last value seen
-    logic [7:0]       setting;              // accepted value
-    logic [CNT_W-1:0] stable_cnt;
-
-    always_ff @(posedge clk or negedge nreset) begin
-        if (!nreset) begin
-            candidate  <= '0;
-            setting    <= '0;
-            stable_cnt <= '0;
-        end else if (sw_sync != candidate) begin
-            candidate  <= sw_sync;          // something moved: start timing again
-            stable_cnt <= '0;
-        end else if (stable_cnt == CNT_W'(DEBOUNCE_CYCLES - 1)) begin
-            setting    <= candidate;
-        end else begin
-            stable_cnt <= stable_cnt + 1'b1;
-        end
-    end
+    aud_debounce #(.W(8), .CYCLES(DEBOUNCE_CYCLES)) u_debounce (
+        .clk    (clk),
+        .nreset (nreset),
+        .din    (sw),
+        .dout   (setting)
+    );
 
     // ---------------- decode ----------------
     // The 2-bit fields pick four of aud_bitcrusher's five settings (codes 0, 2, 3, 4);

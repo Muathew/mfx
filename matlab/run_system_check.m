@@ -66,14 +66,15 @@ for i = 1:numel(runs)
     fid = fopen(fullfile(dir, 'simulate.log'), 'w'); fprintf(fid, '%s', simlog); fclose(fid);
     fprintf('\n--- mode %d, switches %s (%.0f s)\n', mode, dec2bin(sw, 8), toc(t0));
     lines = regexp(simlog, '(?m)^(MODE=|AXIS beats|A\.|B\.|RESULT).*$', 'match', 'dotexceptnewline');
-    fprintf('    %s\n', strtrim(lines{:}));
+    lines = strtrim(lines);
+    fprintf('    %s\n', lines{:});
     benchPass = contains(simlog, 'RESULT: PASS');
 
     chainPass = true;
     if mode == 2
         [rd, rid] = read_beats(fullfile(dir, 'rx_beats.txt'));
         [td, tid] = read_beats(fullfile(dir, 'tx_beats.txt'));
-        expd = pm_chain(rd, rid, sw, P, C);
+        expd = pm_chain(rd, rid, sw, P, C, [1 P.gate.defaultSel]);   % gate is on after reset
         n = numel(td);
         chainPass = n > 100 && all(td == expd(1:n)) && all(tid == rid(1:n));
         fprintf('    C. RX -> TX vs MATLAB model: %d beats, %d differ\n', n, ...

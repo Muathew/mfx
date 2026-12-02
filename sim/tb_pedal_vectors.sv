@@ -7,14 +7,15 @@
 //
 // Stimulus file (+STIM=<file>, hex/decimal text):
 //     <number of segments>
-//     <switch value hex> <number of beats>          one header per segment, then its beats:
+//     <switch value hex> <gate hex> <number of beats>   one header per segment, then its beats
+//         gate = {on, sel[1:0]}: noise gate on/off and threshold select (set with the buttons)
 //     <tdata hex> <tid hex>
 // Response file (+RESP=<file>):
 //     <segment index> <tdata hex> <tid hex>          one line per output beat
 //     DONE <beats in> <beats out> <protocol errors>
 //
-// Each segment: switches -> 00 (both pedals bypassed, so their state is cleared), wait,
-// switches -> segment value, wait, stream the beats with random input gaps and random output
+// Each segment: switches -> 00 and gate off (all pedals bypassed, so their state is cleared),
+// wait, gate + switches -> segment values (buttons pressed as needed), wait, stream the beats with random input gaps and random output
 // back-pressure, wait until every beat has come out. Every segment therefore starts from zero
 // state, which is what the model assumes.
 // -----------------------------------------------------------------------------
@@ -28,7 +29,8 @@ localparam int SETTLE = DEB + 40;       // synchroniser + debounce + bypass swit
 
 logic        clk = 1'b0, nreset = 1'b0;
 logic [7:0]  sw = '0;
-logic [7:0]  sw_setting;
+logic [3:0]  btn = '0;
+logic [15:0] status;
 logic [31:0] axis_rx_tdata  = '0;
 logic [2:0]  axis_rx_tid    = '0;
 logic        axis_rx_tvalid = 1'b0;
@@ -55,6 +57,19 @@ always @(posedge clk) begin
     else         axis_tx_tready <= ($urandom_range(9, 0) >= 3);
 end
 
+// ---------------- buttons ----------------
+task automatic press(input int b);
+    btn[b] <= 1'b1;
+    repeat (DEB + 10) @(posedge clk);
+    btn[b] <= 1'b0;
+    repeat (DEB + 10) @(posedge clk);
+endtask
+
+task automatic set_gate(input bit on, input logic [1:0] sel);
+    while (dut.u_buttons.gate_sel !== sel) press(1);
+    if (dut.u_buttons.gate_enable !== on) press(0);
+endtask
+
 // ---------------- stimulus ----------------
 task automatic send_beat(input logic [31:0] d, input logic [2:0] id);
     repeat ($urandom_range(3, 0)) begin
@@ -71,7 +86,7 @@ endtask
 
 initial begin : main
     int          nseg, nbeats, rc;
-    logic [31:0] swv, d;
+    logic [31:0] swv, gatev, d;
     logic [31:0] id;
     longint      t0;
     int          dummy;
@@ -94,9 +109,11 @@ initial begin : main
 
     rc = $fscanf(fd_in, "%d", nseg);
     for (int s = 0; s < nseg; s++) begin
-        rc = $fscanf(fd_in, "%h %d", swv, nbeats);
+        rc = $fscanf(fd_in, "%h %h %d", swv, gatev, nbeats);
         sw <= 8'h00;
+        set_gate(1'b0, dut.u_buttons.gate_sel);
         repeat (SETTLE) @(posedge clk);
+        set_gate(gatev[2], gatev[1:0]);
         sw  <= swv[7:0];
         seg  = s;
         repeat (SETTLE) @(posedge clk);

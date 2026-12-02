@@ -1,7 +1,9 @@
 function ok = run_rtl_check(varargin)
 %RUN_RTL_CHECK  MATLAB-in-the-loop verification of the pedal chain RTL against the model.
 %
-%   ok = run_rtl_check                     all 256 switch values + long 'guitar' segments
+%   ok = run_rtl_check                     all 256 switch values + long 'guitar' segments +
+%                                          noise-gate segments (every threshold, gate in front of
+%                                          the other pedals)
 %   ok = run_rtl_check('sw', [0 1 13], 'frames', 32, 'long', false)
 %
 %   Steps
@@ -18,6 +20,8 @@ p.addParameter('frames', 48);
 p.addParameter('long', true);
 p.addParameter('seed', 1);
 p.addParameter('keep', true);
+p.addParameter('gate', true);
+p.addParameter('gateFrames', 14400);     % 0.3 s per gate segment
 p.parse(varargin{:});
 o = p.Results;
 
@@ -41,15 +45,25 @@ end
 
 % ---------------- 2. stimulus ----------------
 rng(o.seed);
-segs = struct('sw', {}, 'tdata', {}, 'tid', {});
+% gate = [on sel]
+segs = struct('sw', {}, 'gate', {}, 'tdata', {}, 'tid', {});
 for v = o.sw(:).'
     [td, id] = gen_stimulus(o.frames, 'mixed', P);
-    segs(end + 1) = struct('sw', v, 'tdata', td, 'tid', id); %#ok<AGROW>
+    segs(end + 1) = struct('sw', double(v), 'gate', [0 0], 'tdata', td, 'tid', id); %#ok<AGROW>
 end
 if o.long
     for v = [0x01 0x0D 0x6B 0x32 0xFF]
         [td, id] = gen_stimulus(2400, 'guitar', P);      % 50 ms
-        segs(end + 1) = struct('sw', v, 'tdata', td, 'tid', id); %#ok<AGROW>
+        segs(end + 1) = struct('sw', double(v), 'gate', [0 0], 'tdata', td, 'tid', id); %#ok<AGROW>
+    end
+end
+if o.gate
+    % notes decaying into a noise floor, with silences: the gate opens, holds, ramps, closes
+    gs = {[1 0], [1 1], [1 2], [1 3], [1 1], [1 1], [1 2]};
+    gv = [0x00 0x00 0x00 0x00 0x0D 0xFF 0x6B];
+    for k = 1:numel(gs)
+        [td, id] = gen_stimulus(o.gateFrames, 'gate', P);
+        segs(end + 1) = struct('sw', double(gv(k)), 'gate', gs{k}, 'tdata', td, 'tid', id); %#ok<AGROW>
     end
 end
 stimFile = fullfile(work, 'stim.txt');
@@ -57,7 +71,7 @@ respFile = fullfile(work, 'resp.txt');
 fid = fopen(stimFile, 'w');
 fprintf(fid, '%d\n', numel(segs));
 for k = 1:numel(segs)
-    fprintf(fid, '%02x %d\n', segs(k).sw, numel(segs(k).tdata));
+    fprintf(fid, '%02x %x %d\n', segs(k).sw, segs(k).gate(1) * 4 + segs(k).gate(2), numel(segs(k).tdata));
     fprintf(fid, '%08x %x\n', [segs(k).tdata.'; segs(k).tid.']);
 end
 fclose(fid);
@@ -87,12 +101,12 @@ nBad = 0;
 nBeats = 0;
 for k = 1:numel(segs)
     sel = rseg == k - 1;
-    expd = pm_chain(segs(k).tdata, segs(k).tid, segs(k).sw, P, C);
+    expd = pm_chain(segs(k).tdata, segs(k).tid, segs(k).sw, P, C, segs(k).gate);
     got = rdata(sel);
     gid = rtid(sel);
     nBeats = nBeats + numel(got);
     if numel(got) ~= numel(expd)
-        fprintf('  sw=%08s: %d beats out, %d expected\n', dec2bin(segs(k).sw, 8), numel(got), numel(expd));
+        fprintf('  sw=%08s gate=%s: %d beats out, %d expected\n', dec2bin(segs(k).sw, 8), mat2str(segs(k).gate), numel(got), numel(expd));
         ok = false; nBad = nBad + 1;
         continue;
     end
@@ -100,8 +114,8 @@ for k = 1:numel(segs)
     if ~isempty(bad)
         ok = false; nBad = nBad + 1;
         i = bad(1);
-        fprintf('  sw=%08s: %d of %d beats differ, first #%d ch%d: got %08x (%d) expected %08x (%d)\n', ...
-                dec2bin(segs(k).sw, 8), numel(bad), numel(expd), i, segs(k).tid(i), ...
+        fprintf('  sw=%08s gate=%s: %d of %d beats differ, first #%d ch%d: got %08x (%d) expected %08x (%d)\n', ...
+                dec2bin(segs(k).sw, 8), mat2str(segs(k).gate), numel(bad), numel(expd), i, segs(k).tid(i), ...
                 got(i), pm_get_sample(got(i)), expd(i), pm_get_sample(expd(i)));
     end
 end

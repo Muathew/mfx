@@ -11,6 +11,17 @@ package aud_coeffs_pkg;
     // ---------------- distortion clipper ----------------
     localparam int CLIP_THRESHOLD = 2097152;           // 0.2500 of full scale
 
+    // ---------------- noise gate (thresholds in sample units, selected by BTN1) ----------------
+    localparam int GATE_ENV_FRAC    = 8;
+    localparam int GATE_REL_SHIFT   = 8;    // envelope decay tau = 2^shift samples
+    localparam int GATE_GAIN_FRAC   = 15;    // gain 1.0 = 2^GATE_GAIN_FRAC
+    localparam int GATE_HOLD        = 2400;  // samples (50 ms)
+    localparam int GATE_ATT_STEP    = 683;   // gain step per sample while opening (1.0 ms)
+    localparam int GATE_REL_STEP    = 9;     // gain step per sample while closing (80 ms)
+    localparam int GATE_DEFAULT_SEL = 1;
+    localparam int GATE_OPEN  [4] = '{6663, 13295, 26527, 52929};   // [-62 -56 -50 -44] dBFS
+    localparam int GATE_CLOSE [4] = '{3340, 6663, 13295, 26527};   // 6 dB lower (hysteresis)
+
     // ---------------- oversampling FIR: 128 taps, pass 18000 Hz, stop 30000 Hz at 384 kHz ----------------
     // h[m] = FIR_H[m] / 2^FIR_FRAC, sum(h) = 1. Interpolator gain x FIR_OS comes from a smaller shift.
     localparam int FIR_OS     = 8;

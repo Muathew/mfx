@@ -5,6 +5,8 @@
 #include "i2c.h"
 #include "gpio_config.h"
 #include "pedal_status.h"
+#include "capture.h"
+#include "xiltimer.h"
 #include "xgpio.h"
 #include <xil_printf.h>
 #include <sleep.h>
@@ -74,17 +76,29 @@ int main(void){
     if (pedal_status_init() != XST_SUCCESS)
         return XST_FAILURE;
 
-    xil_printf("\r\nAUDIO CODEC LOOPBACK RUNNING! Pedal settings follow the slide switches:\r\n");
+    capture_init();     /* recording for the PC over JTAG; optional */
+
+    xil_printf("\r\nAUDIO CODEC LOOPBACK RUNNING! Pedal settings follow the switches and buttons:\r\n");
     pedal_status_print();
 
-    /* print on every switch change; repeat every 10 s so a terminal opened later sees the state */
-    int ticks = 0;
+    /*
+     * Main loop: drain the audio capture FIFOs as often as possible; every 20 ms check the
+     * pedal settings (printed on change), every 10 s print them again so a terminal opened
+     * later sees the state (not while recording).
+     */
+    XTime now, last_poll, last_print;
+    XTime_GetTime(&last_poll);
+    last_print = last_poll;
     while(1){
-        pedal_status_poll();
-        usleep(20000);
-        if (++ticks == 500) {
-            ticks = 0;
-            pedal_status_print();
+        capture_poll();
+        XTime_GetTime(&now);
+        if (now - last_poll >= COUNTS_PER_SECOND / 50) {
+            last_poll = now;
+            pedal_status_poll();
+        }
+        if (now - last_print >= 10 * (XTime)COUNTS_PER_SECOND) {
+            last_print = now;
+            if (!capture_busy()) pedal_status_print();
         }
     }
 

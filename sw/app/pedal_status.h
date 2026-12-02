@@ -5,7 +5,8 @@
  * Pedal status on the UART.
  *
  * The PL exposes the debounced slide-switch value the pedals actually use (aud_switch_ctrl ->
- * pedal_setting -> axi_gpio_sw). pedal_status_poll() prints the decoded settings when it changes.
+ * pedal_setting -> axi_gpio_sw, with the noise gate state from the buttons). pedal_status_poll()
+ * prints the decoded settings when they change.
  * Decode = rtl/ctrl/switch_ctrl.sv / docs/switch_map.md.
  */
 

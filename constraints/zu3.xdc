@@ -29,13 +29,13 @@ set_property PACKAGE_PIN AH6 [get_ports {PL_LEDRGB3[1]}]
 set_property PACKAGE_PIN AG5 [get_ports {PL_LEDRGB3[2]}]
 set_property IOSTANDARD LVCMOS12 [get_ports PL_LEDRGB*]
 
-## Pushbutton Switches (4 inputs)
+## Pushbutton Switches (4 inputs, active high): BTN0 noise gate on/off, BTN1 gate threshold
 
-# set_property PACKAGE_PIN AB6 [get_ports {PL_USER_PB[0]}]
-# set_property PACKAGE_PIN AB7 [get_ports {PL_USER_PB[1]}]
-# set_property PACKAGE_PIN AB2 [get_ports {PL_USER_PB[2]}]
-# set_property PACKAGE_PIN AC6 [get_ports {PL_USER_PB[3]}]
-# set_property IOSTANDARD LVCMOS12 [get_ports PL_USER_PB*]
+set_property PACKAGE_PIN AB6 [get_ports {PL_USER_PB[0]}]
+set_property PACKAGE_PIN AB7 [get_ports {PL_USER_PB[1]}]
+set_property PACKAGE_PIN AB2 [get_ports {PL_USER_PB[2]}]
+set_property PACKAGE_PIN AC6 [get_ports {PL_USER_PB[3]}]
+set_property IOSTANDARD LVCMOS12 [get_ports PL_USER_PB*]
 
 ## Slide Switches (8 inputs)
 

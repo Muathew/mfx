@@ -4,6 +4,7 @@ function [tdata, tid] = gen_stimulus(frames, kind, P)
 %   kind = 'mixed'  : per channel a random-level tone + harmonic + noise + DC offset, with a
 %                     random level so every drive setting clips differently, and full-scale
 %                     peaks now and then (exercises saturation)
+%   kind = 'gate'   : hiss + hum floor near the gate thresholds, short plucks and silences
 %   kind = 'guitar' : decaying plucked notes with a DC offset (long segments: DC blockers,
 %                     IIR state, oversampled clipping on a realistic envelope)
 %
@@ -38,6 +39,20 @@ for c = 1:2
                 onset = onset + round(fs * (0.05 + 0.15 * rand));
             end
             s = 0.6 * s / max(abs(s)) + 0.03;
+        case 'gate'
+            % noise floor (hiss + 50 Hz hum) around the gate thresholds, plucks with silences
+            floorDb = -72 + 20 * rand;                       % -72 .. -52 dBFS
+            t = n / fs;
+            s = 10^(floorDb / 20) * (0.7 * randn(frames, 1) / 3 + 0.5 * sin(2*pi*50*t + 2*pi*rand));
+            onset = round(fs * (0.02 + 0.03 * rand));
+            while onset < frames
+                f0  = 82.4 * 2^(randi(24) / 12);
+                len = min(round(fs * (0.04 + 0.08 * rand)), frames - onset + 1);
+                tt  = (0:len - 1).' / fs;
+                note = (0.05 + 0.5 * rand) * exp(-tt / (0.01 + 0.02 * rand)) .* sin(2*pi*f0*tt);
+                s(onset:onset + len - 1) = s(onset:onset + len - 1) + note;
+                onset = onset + len + round(fs * (0.10 + 0.20 * rand));   % silence after it
+            end
         otherwise
             error('unknown stimulus kind %s', kind);
     end

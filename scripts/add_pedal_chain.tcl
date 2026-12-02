@@ -1,6 +1,7 @@
 ################################################################
 # Puts aud_pedal_chain_wrap between the I2S receiver and transmitter of the open project's
-# block design and brings the 8 slide switches out as the top-level port PL_USER_SW[7:0]
+# block design and brings the 8 slide switches and 4 push buttons out as the top-level ports
+# PL_USER_SW[7:0] / PL_USER_PB[3:0]
 # (pins in constraints/zu3.xdc). Also:
 #   * keeps the project's RTL sources equal to rtl/files.f (adds new files, removes files
 #     from the repo's rtl/ folder that are no longer listed)
@@ -92,14 +93,14 @@ if {[llength [get_bd_cells -quiet -hierarchical -filter {NAME == "pedal_chain_0"
     }
 }
 
-# ---- switch read-back for the PS: 8-bit input AXI GPIO 'axi_gpio_sw' <- pedal_setting ----
+# ---- status read-back for the PS: 16-bit input AXI GPIO 'axi_gpio_sw' <- pedal_setting ----
 # The app polls it and prints the pedal settings on the UART when they change.
 if {[llength [get_bd_cells -quiet /axi_gpio_sw]] == 0} {
     set chain [get_bd_cells -hierarchical -filter {NAME == "pedal_chain_0"}]
     set parent [file dirname [string cat / [string trimleft $chain /]]]
     current_bd_instance /
     set gpio [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_gpio:2.0 axi_gpio_sw]
-    set_property -dict [list CONFIG.C_GPIO_WIDTH 8 CONFIG.C_ALL_INPUTS 1] $gpio
+    set_property -dict [list CONFIG.C_GPIO_WIDTH 16 CONFIG.C_ALL_INPUTS 1] $gpio
 
     # one more master port on the interconnect that already serves the other peripherals
     set ref_gpio [get_bd_cells /axi_gpio_led]
@@ -116,13 +117,59 @@ if {[llength [get_bd_cells -quiet /axi_gpio_sw]] == 0} {
     connect_bd_net -net $rst_net [get_bd_pins $gpio/s_axi_aresetn] [get_bd_pins $ic/${mi}_ARESETN]
 
     if {$parent ne "/"} {
-        set hier_pin [create_bd_pin -dir O -from 7 -to 0 $parent/pedal_setting]
+        set hier_pin [create_bd_pin -dir O -from 15 -to 0 $parent/pedal_setting]
         connect_bd_net [get_bd_pins $chain/pedal_setting] $hier_pin
         connect_bd_net $hier_pin [get_bd_pins $gpio/gpio_io_i]
     } else {
         connect_bd_net [get_bd_pins $chain/pedal_setting] [get_bd_pins $gpio/gpio_io_i]
     }
     assign_bd_address [get_bd_addr_segs $gpio/S_AXI/Reg]
+}
+
+# ---- designs from before the noise gate: 8-bit status, no push buttons ----
+set chain  [get_bd_cells -hierarchical -filter {NAME == "pedal_chain_0"}]
+set parent [file dirname [string cat / [string trimleft $chain /]]]
+current_bd_instance /
+set gpio [get_bd_cells /axi_gpio_sw]
+set_property CONFIG.C_GPIO_WIDTH 16 $gpio
+if {$parent ne "/" && [get_property LEFT [get_bd_pins $parent/pedal_setting]] != 15} {
+    # a hierarchy pin's width is read-only: replace the 8-bit pin and its nets
+    delete_bd_objs [get_bd_nets -of_objects [get_bd_pins $chain/pedal_setting]]                    [get_bd_nets -of_objects [get_bd_pins $gpio/gpio_io_i]]
+    delete_bd_objs [get_bd_pins $parent/pedal_setting]
+    set hier_pin [create_bd_pin -dir O -from 15 -to 0 $parent/pedal_setting]
+    connect_bd_net [get_bd_pins $chain/pedal_setting] $hier_pin
+    connect_bd_net $hier_pin [get_bd_pins $gpio/gpio_io_i]
+}
+if {[llength [get_bd_ports -quiet PL_USER_PB]] == 0} {
+    set pb_port [create_bd_port -dir I -from 3 -to 0 PL_USER_PB]
+    if {$parent ne "/"} {
+        set hier_pin [create_bd_pin -dir I -from 3 -to 0 $parent/PL_USER_PB]
+        connect_bd_net $pb_port $hier_pin
+        connect_bd_net $hier_pin [get_bd_pins $chain/PL_USER_PB]
+    } else {
+        connect_bd_net $pb_port [get_bd_pins $chain/PL_USER_PB]
+    }
+}
+
+# ---- capture registers (aud_capture in the wrapper): s_axi on a new interconnect master port ----
+if {[llength [get_bd_intf_nets -quiet -of_objects [get_bd_intf_pins $chain/s_axi]]] == 0} {
+    current_bd_instance /
+    set ref_gpio [get_bd_cells /axi_gpio_led]
+    set ic [get_bd_cells -of_objects [get_bd_intf_pins -of_objects         [get_bd_intf_nets -of_objects [get_bd_intf_pins $ref_gpio/S_AXI]] -filter {MODE == Master}]]
+    set n [get_property CONFIG.NUM_MI $ic]
+    set_property CONFIG.NUM_MI [expr {$n + 1}] $ic
+    set mi [format M%02d $n]
+    if {$parent ne "/"} {
+        set hp [create_bd_intf_pin -mode Slave -vlnv xilinx.com:interface:aximm_rtl:1.0 $parent/s_axi_capture]
+        connect_bd_intf_net [get_bd_intf_pins $ic/${mi}_AXI] $hp
+        connect_bd_intf_net $hp [get_bd_intf_pins $chain/s_axi]
+    } else {
+        connect_bd_intf_net [get_bd_intf_pins $ic/${mi}_AXI] [get_bd_intf_pins $chain/s_axi]
+    }
+    connect_bd_net -net [get_bd_nets -of_objects [get_bd_pins $ref_gpio/s_axi_aclk]] [get_bd_pins $ic/${mi}_ACLK]
+    connect_bd_net -net [get_bd_nets -of_objects [get_bd_pins $ref_gpio/s_axi_aresetn]] [get_bd_pins $ic/${mi}_ARESETN]
+    # fixed address, used by sw/app/capture.c
+    assign_bd_address -offset 0x80060000 -range 64K [get_bd_addr_segs -of_objects [get_bd_intf_pins $chain/s_axi]]
 }
 
 validate_bd_design

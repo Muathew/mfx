@@ -42,6 +42,19 @@ C.lpf.NAq = round(-a2(2:3) * 2^P.lpf.C);         % stored negated: every term is
 lim = 2^(P.lpf.coefW - 1);
 assert(all(abs([C.lpf.Bq C.lpf.NAq]) < lim), 'LPF coefficient does not fit %d bits', P.lpf.coefW);
 
+% ---------------- noise gate ----------------
+G = P.gate;
+C.gate.open   = round(10.^(G.thresholdsDb / 20) * 2^23);
+C.gate.close  = round(10.^((G.thresholdsDb - G.hystDb) / 20) * 2^23);
+C.gate.hold   = round(G.holdMs * P.fs / 1000);
+C.gate.att    = ceil(2^G.gainFrac / (G.attackMs * P.fs / 1000));
+C.gate.rel    = ceil(2^G.gainFrac / (G.releaseMs * P.fs / 1000));
+C.gate.envFrac  = G.envFrac;
+C.gate.relShift = G.relShift;
+C.gate.gainFrac = G.gainFrac;
+C.gate.defaultSel = G.defaultSel;
+assert(numel(C.gate.open) == 4 && all(C.gate.close < C.gate.open));
+
 % ---------------- codec ADC HPF ----------------
 wc = tan(pi * P.codec.hpf_fc / P.fs);
 ac = (1 - wc) / (1 + wc);

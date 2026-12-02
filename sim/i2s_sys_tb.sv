@@ -120,6 +120,13 @@ module i2s_sys_tb #(
             aud_pedal_chain_wrap #(.DEBOUNCE_CYCLES(100)) u_dut (
                 .clk(aclk), .nreset(aresetn),
                 .PL_USER_SW(SW),
+                .PL_USER_PB(4'b0),                    // gate stays at its reset state: on, default threshold
+                .pedal_setting(),
+                .s_axi_awaddr(12'h0), .s_axi_awvalid(1'b0), .s_axi_awready(),
+                .s_axi_wdata(32'h0), .s_axi_wstrb(4'h0), .s_axi_wvalid(1'b0), .s_axi_wready(),
+                .s_axi_bresp(), .s_axi_bvalid(), .s_axi_bready(1'b1),
+                .s_axi_araddr(12'h0), .s_axi_arvalid(1'b0), .s_axi_arready(),
+                .s_axi_rdata(), .s_axi_rresp(), .s_axi_rvalid(), .s_axi_rready(1'b1),
                 .axis_rx_tdata(rx_tdata), .axis_rx_tid(rx_tid),
                 .axis_rx_tvalid(rx_tvalid), .axis_rx_tready(rx_tready),
                 .axis_tx_tdata(tx_tdata), .axis_tx_tid(dut_tid_out),

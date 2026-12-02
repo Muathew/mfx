@@ -19,6 +19,20 @@ P.sw.rateSel  = [0 2 3 4];  % aud_bitcrusher rate_sel  code for SW7:6 = 0..3
 P.crush.bits = [24 12 8 4 2];   % by select code 0..4 (5..7 clamp to 4)
 P.crush.fact = [1 2 4 8 16];
 
+% ---------------- noise gate (first pedal; BTN0 on/off, BTN1 threshold) ----------------
+% Peak envelope E (sample units * 2^envFrac): E = max(|x|*2^envFrac, E - E/2^relShift).
+% Opens when E > open threshold, closes after holdMs once E < close threshold (hysteresis),
+% gain ramps 0 -> 1 in attackMs and 1 -> 0 in releaseMs. Fully open = bit-exact pass-through.
+P.gate.thresholdsDb = [-62 -56 -50 -44];   % open thresholds selectable with BTN1, dBFS
+P.gate.defaultSel   = 1;                    % after reset: -56 dBFS
+P.gate.hystDb       = 6;                    % close threshold = open - hystDb
+P.gate.envFrac      = 8;                    % fractional bits of the envelope
+P.gate.relShift     = 8;                    % envelope decay: tau = 2^8 samples = 5.3 ms
+P.gate.holdMs       = 50;
+P.gate.attackMs     = 1;
+P.gate.releaseMs    = 80;
+P.gate.gainFrac     = 15;                   % gain 0 .. 2^15 (= 1.0)
+
 % ---------------- distortion: 8x oversampled hard clipper ----------------
 P.dist.threshold = 2^21;        % clip level, 1/4 full scale
 P.dist.maxDrive  = 3;           % drive = x2^0 .. x2^3
